@@ -4,6 +4,12 @@
 
 这是一个面向 Steam Deck 桌面模式的便携式一键修复和启动工具。它不会替换游戏 DLL，也不会覆盖官方 Proton；需要时安装独立的 `dwproton-11.0-2-x86_64`，修正非 Steam 快捷方式映射，然后启动原有的《绝区零》快捷方式。
 
+## 适用范围
+
+本项目只针对一种明确的故障特征：HoYoPlay/非 Steam 版《绝区零》能在 Proton 10 或 11 下启动，但约 83–86 秒后因 `MHYPBase.dll` 向地址 `0x1000` 写入而访问违例崩溃。
+
+它不保证修复无关的启动器崩溃、HoYoverse 服务端安全配置暂时缺失、光追或帧生成问题、一般性能问题，也不针对官方 Steam 版。应先核对症状和日志，再应用修复。
+
 ## 下载现成包（推荐）
 
 无需克隆仓库或自行打包：
@@ -59,6 +65,8 @@ dist/zzz-steam-deck-oneclick.tar.gz.sha256
 - [问题分析与 ZZZ 验证](https://github.com/an-anime-team/an-anime-game-launcher/issues/572)
 - [dwproton 的 crypt32 修复提交](https://dawn.wine/dawn-winery/wine-dwproton/commit/3b00cdeaf4adbb85e81ce23b1827ccb26acad20b)
 - [包含修复的 dwproton 11.0-2](https://dawn.wine/dawn-winery/dwproton/releases/tag/dwproton-11.0-2)
+- [官方 Steam 版的 Valve Proton 跟踪 issue](https://github.com/ValveSoftware/Proton/issues/9883)（有相关报告，但不一定是同一根因）
+- [Heroic Games Launcher 动漫游戏兼容性说明](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/wiki/Anime-Games)
 
 ## 本机采用的处理
 

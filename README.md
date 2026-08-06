@@ -4,6 +4,12 @@
 
 This is a portable, one-click repair and launch tool for Steam Deck Desktop Mode. It does not replace game DLLs or overwrite an official Proton installation. When necessary, it installs a separate `dwproton-11.0-2-x86_64`, fixes the compatibility mapping of the non-Steam shortcut, and then launches the existing Zenless Zone Zero shortcut.
 
+## Scope
+
+This project targets one specific failure signature: the HoYoPlay/non-Steam version of Zenless Zone Zero starts under Proton 10 or 11, then crashes after roughly 83–86 seconds with an `MHYPBase.dll` access violation that writes to address `0x1000`.
+
+It does not claim to fix unrelated launcher crashes, temporary HoYoverse security-configuration outages, ray-tracing or frame-generation problems, general performance issues, or the official Steam release. Check the symptoms and logs before applying the repair.
+
 ## Download the ready-made package (recommended)
 
 You do not need to clone the repository or build the package yourself:
@@ -59,6 +65,8 @@ References:
 - [Issue analysis and ZZZ verification](https://github.com/an-anime-team/an-anime-game-launcher/issues/572)
 - [The dwproton crypt32 fix](https://dawn.wine/dawn-winery/wine-dwproton/commit/3b00cdeaf4adbb85e81ce23b1827ccb26acad20b)
 - [dwproton 11.0-2 release containing the fix](https://dawn.wine/dawn-winery/dwproton/releases/tag/dwproton-11.0-2)
+- [Valve Proton tracker for the official Steam release](https://github.com/ValveSoftware/Proton/issues/9883) (related reports, but not necessarily the same root cause)
+- [Heroic Games Launcher anime-games compatibility notes](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/wiki/Anime-Games)
 
 ## Applied solution
 
