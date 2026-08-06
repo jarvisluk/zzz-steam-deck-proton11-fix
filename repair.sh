@@ -646,15 +646,17 @@ install_desktop_shortcut() {
     || die "无法安全确定桌面目录：$desktop_dir"
   mkdir -p "$desktop_dir"
 
-  local desktop_file="$desktop_dir/修复绝区零 Proton 11.desktop"
+  local desktop_file="$desktop_dir/Zenless Zone Zero (Proton 11 Fix Launcher).desktop"
   local temporary
   temporary="$(mktemp "$desktop_dir/.zzz-proton11.XXXXXX.desktop")"
   cat >"$temporary" <<EOF
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=绝区零（Proton 11 修复启动）
-Comment=检查 Proton 11 修复状态，必要时自动修复，然后启动游戏
+Name=Zenless Zone Zero (Proton 11 Fix Launcher)
+Name[zh_CN]=绝区零（Proton 11 修复启动）
+Comment=Check the Proton 11 repair state, repair it when needed, and launch the game
+Comment[zh_CN]=检查 Proton 11 修复状态，必要时自动修复，然后启动游戏
 Icon=applications-games
 Exec=konsole --hold -e $canonical_script launch
 Path=$HOME
@@ -669,7 +671,7 @@ EOF
     gio set "$desktop_file" metadata::trusted true >/dev/null 2>&1 || true
   fi
   log "Deck 桌面图标已创建：$desktop_file"
-  log "点击“绝区零（Proton 11 修复启动）”即可检查/修复并启动游戏"
+  log "点击“Zenless Zone Zero (Proton 11 Fix Launcher)”即可检查/修复并启动游戏"
 }
 
 rollback_fix() {

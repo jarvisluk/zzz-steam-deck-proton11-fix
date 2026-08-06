@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Zenless Zone Zero (Proton 11 Fix Launcher)
+Name[zh_CN]=绝区零（Proton 11 修复启动）
+Comment=Check the Proton 11 repair state, repair it when needed, and launch the game
+Comment[zh_CN]=检查 Proton 11 修复状态，必要时自动修复，然后启动游戏
+Icon=applications-games
+Exec=konsole --hold -e bash -c "cd \"$(dirname \"$1\")\" && exec ./repair.sh launch" zzz %k
+Terminal=false
+Categories=Game;Utility;
+StartupNotify=true
+X-KDE-SubstituteUID=false

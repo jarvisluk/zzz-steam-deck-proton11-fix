@@ -1,180 +1,199 @@
-# Steam Deck《绝区零》Proton 11 启动修复记录
+# Zenless Zone Zero Proton 11 Launch Fix for Steam Deck
 
-这是一个面向 Steam Deck 桌面模式的便携式一键修复和启动工具。它不会替换游戏 DLL，也不会覆盖官方 Proton；需要时安装独立的 `dwproton-11.0-2-x86_64`，修正非 Steam 快捷方式映射，然后启动原有的《绝区零》快捷方式。
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-## 从仓库生成便携包
+This is a portable, one-click repair and launch tool for Steam Deck Desktop Mode. It does not replace game DLLs or overwrite an official Proton installation. When necessary, it installs a separate `dwproton-11.0-2-x86_64`, fixes the compatibility mapping of the non-Steam shortcut, and then launches the existing Zenless Zone Zero shortcut.
+
+## Download the ready-made package (recommended)
+
+You do not need to clone the repository or build the package yourself:
+
+- Download `zzz-steam-deck-oneclick.tar.gz` and its `.sha256` checksum file from the project's [Releases](../../releases/latest).
+- Alternatively, download the package stored with the current source at [`dist/zzz-steam-deck-oneclick.tar.gz`](dist/zzz-steam-deck-oneclick.tar.gz). Release assets are the recommended stable distribution channel.
+- Copy the archive to your Steam Deck, extract it, and double-click “Zenless Zone Zero (Proton 11 Fix Launcher)”.
+
+Optionally verify the download:
+
+```sh
+sha256sum -c zzz-steam-deck-oneclick.tar.gz.sha256
+```
+
+## Build from source (maintainers)
 
 ```sh
 ./build-release.sh
 ```
 
-生成文件位于：
+The generated files are:
 
 ```text
 dist/zzz-steam-deck-oneclick.tar.gz
+dist/zzz-steam-deck-oneclick.tar.gz.sha256
 ```
 
-将这个压缩包复制到 Deck、解压，然后双击“绝区零（Proton 11 修复启动）”即可。`dist/` 中的生成物默认不提交到 Git。
+When a `v*` tag is pushed, GitHub Actions builds the same archive, creates the corresponding Release, and uploads both the archive and its SHA-256 checksum. A manually triggered workflow also stores them as a downloadable Actions artifact.
 
-仓库文件：
+Repository files:
 
-- `repair.sh`：检测、安装、备份、配置、回滚和启动逻辑。
-- `绝区零（Proton 11 修复启动）.desktop`：Deck 桌面双击入口。
-- `run-from-mac.sh`：可选的 SSH 远程管理入口。
-- `build-release.sh`：生成便携式交付包。
+- `repair.sh`: detection, installation, backup, configuration, rollback, and launch logic.
+- `Zenless Zone Zero (Proton 11 Fix Launcher).desktop`: double-click launcher for the Deck desktop.
+- `run-from-mac.sh`: optional SSH-based remote management entry point.
+- `build-release.sh`: builds the portable distribution archive.
+- `README.md`: default English documentation.
+- `README.zh-CN.md`: Simplified Chinese documentation.
 
-## 结论
+## Findings
 
-本机故障不是显卡、网络或游戏资源损坏：
+The failure observed on the tested device was not caused by the GPU, network, or corrupted game assets:
 
-- Proton 9 可以正常运行。
-- 官方 Proton 10/11 在游戏启动约 83–86 秒后稳定崩溃。
-- 崩溃位于 `MHYPBase.dll`，表现为 `EXCEPTION_ACCESS_VIOLATION_WRITE`，写入地址为 `0x1000`。
-- 寄存器中同时出现 `0x88776666`、`0x6600000x` 等特征值。
-- Proton 11 默认启用 Xalia 时，游戏本体还可能完全没有启动；加入 `PROTON_USE_XALIA=0` 后才能进入上述崩溃路径。
+- The game worked with Proton 9.
+- Official Proton 10 and 11 consistently crashed around 83–86 seconds after launch.
+- The crash occurred in `MHYPBase.dll` as an `EXCEPTION_ACCESS_VIOLATION_WRITE` to address `0x1000`.
+- The registers also contained characteristic values such as `0x88776666` and `0x6600000x`.
+- With Xalia enabled by default in Proton 11, the game process sometimes did not start at all. Adding `PROTON_USE_XALIA=0` allowed it to reach the crash path described above.
 
-根因是 Wine `crypt32` 在验证数字签名时错误地重新排序 authenticated attributes。传给 `MHYPBase.dll` 的验证数据因此与 Windows 不一致，最终令其内部指针退化为 `0x1000` 并崩溃。
+The root cause is Wine `crypt32` incorrectly reordering authenticated attributes while validating a digital signature. The validation data passed to `MHYPBase.dll` therefore differs from Windows, eventually causing an internal pointer to degrade to `0x1000` and crash.
 
-对应资料：
+References:
 
-- [问题分析与 ZZZ 验证](https://github.com/an-anime-team/an-anime-game-launcher/issues/572)
-- [dwproton 的 crypt32 修复提交](https://dawn.wine/dawn-winery/wine-dwproton/commit/3b00cdeaf4adbb85e81ce23b1827ccb26acad20b)
-- [包含修复的 dwproton 11.0-2](https://dawn.wine/dawn-winery/dwproton/releases/tag/dwproton-11.0-2)
+- [Issue analysis and ZZZ verification](https://github.com/an-anime-team/an-anime-game-launcher/issues/572)
+- [The dwproton crypt32 fix](https://dawn.wine/dawn-winery/wine-dwproton/commit/3b00cdeaf4adbb85e81ce23b1827ccb26acad20b)
+- [dwproton 11.0-2 release containing the fix](https://dawn.wine/dawn-winery/dwproton/releases/tag/dwproton-11.0-2)
 
-## 本机采用的处理
+## Applied solution
 
-1. 保留官方 Proton 9，作为随时可选的回退路径。
-2. 保留官方 Proton 11，不覆盖其文件。
-3. 安装独立兼容工具 `dwproton-11.0-2-x86_64`。
-4. 将《绝区零》非 Steam 快捷方式映射到该兼容工具。
-5. 快捷方式启动参数保持为：
+1. Keep official Proton 9 as an immediately available fallback.
+2. Keep official Proton 11 without overwriting any of its files.
+3. Install the independent `dwproton-11.0-2-x86_64` compatibility tool.
+4. Map the Zenless Zone Zero non-Steam shortcut to that compatibility tool.
+5. Keep the shortcut launch options as:
 
    ```text
    PROTON_USE_XALIA=0 %command%
    ```
 
-6. 米哈游启动器继续使用 Proton 9，只负责更新游戏。
-7. 不降级、不修改 `MHYPBase.dll`。最终使用官方 3.1.0 文件，本次验证时的 SHA-256 为：
+6. Continue using Proton 9 for the HoYoverse launcher, which is only responsible for updating the game.
+7. Do not downgrade or modify `MHYPBase.dll`. The final setup uses the official 3.1.0 file, whose SHA-256 during this verification was:
 
    ```text
    b7f866f5b385e1d75036a7e348c4036774a1e99ef123eee066d0c9fc0aa5e18a
    ```
 
-游戏更新后 DLL 哈希可能正常变化，不应仅因哈希不同就替换成旧版本。
+The DLL hash may legitimately change after a game update. A different hash alone is not a reason to replace it with an older version.
 
-## 验证结果
+## Verification results
 
-- 两个复制前缀分别运行 135 秒，均完成 `SDKInit` 和账号登录，没有复现崩溃。
-- 从正常 Steam 快捷方式启动后运行超过 5 分钟。
-- 成功通过“点击进入游戏”并进入实际场景，角色、HUD 和画面正常。
-- `Player.log` 中没有新的 `MHYPBase`、Access Violation 或异常退出记录。
+- Two copied prefixes each ran for 135 seconds, completed `SDKInit` and account login, and did not reproduce the crash.
+- A launch through the normal Steam shortcut ran for more than five minutes.
+- The game passed “Tap to Begin” and entered a playable scene with the character, HUD, and graphics rendering normally.
+- `Player.log` contained no new `MHYPBase`, Access Violation, or abnormal-exit records.
 
-## 一键脚本
+## One-click script
 
-脚本必须在 Steam Deck 上以 `deck` 用户运行，不需要 `sudo`。
+The script must run as the `deck` user on a Steam Deck. It does not need `sudo`.
 
-### 便携式一键成品（推荐）
+### Portable one-click package (recommended)
 
-将交付的 `zzz-steam-deck-oneclick.tar.gz` 复制到 Deck 后：
+After copying `zzz-steam-deck-oneclick.tar.gz` to the Deck:
 
-1. 在桌面模式中解压压缩包。
-2. 保持文件夹内的文件放在一起。
-3. 双击“绝区零（Proton 11 修复启动）”。
+1. Extract the archive in Desktop Mode.
+2. Keep the files together in the extracted folder.
+3. Double-click “Zenless Zone Zero (Proton 11 Fix Launcher)”.
 
-该入口会从自身所在目录定位 `repair.sh`，因此文件夹放在桌面、下载目录或其他位置都可以。每次双击都会先检查修复状态；配置正常时不会退出 Steam，发现修复缺失时才自动备份并重新应用，随后启动 Steam 中原有的《绝区零》快捷方式。
+The launcher locates `repair.sh` relative to its own directory, so the folder can live on the Desktop, in Downloads, or elsewhere. Every launch first checks the repair state. If the configuration is already correct, Steam is left running. If the repair is missing, the tool creates a backup, reapplies the repair, and then launches the existing Zenless Zone Zero shortcut in Steam.
 
-第一次运行 `.desktop` 文件时，如果 KDE 出现安全确认，选择“执行”或“信任并启动”即可；之后就是直接双击运行。这是 KDE 对新复制启动文件的正常保护，不代表脚本报错。
+When the `.desktop` file is opened for the first time, KDE may display a security confirmation. Choose “Execute” or “Trust and Launch.” This is KDE's normal protection for newly copied launchers and does not indicate a script error.
 
-压缩包内包括：
+The archive contains:
 
-- `绝区零（Proton 11 修复启动）.desktop`：双击入口。
-- `repair.sh`：实际检查、修复与启动逻辑。
-- `README.md`：维修记录和手动命令。
+- `Zenless Zone Zero (Proton 11 Fix Launcher).desktop`: double-click launcher.
+- `repair.sh`: repair-state checking, repair, and launch logic.
+- `README.md` / `README.zh-CN.md`: English and Simplified Chinese repair notes and manual commands.
 
-以下 Mac/SSH 命令只是可选的远程管理方式，不是使用便携式成品的必要步骤。
+The Mac/SSH commands below are optional remote-management methods and are not required to use the portable package.
 
-从本项目目录在 Mac 上一键远程执行：
+Run everything remotely from this project directory on a Mac:
 
 ```sh
 ./run-from-mac.sh steamdeck all
 ```
 
-第一个参数是 SSH 主机或 `~/.ssh/config` 中的别名，第二个参数可以是 `all`、`status`、`install`、`apply`、`launch`、`install-desktop` 或 `rollback`。
+The first argument is an SSH host or alias from `~/.ssh/config`. The second can be `all`, `status`, `install`, `apply`, `launch`, `install-desktop`, or `rollback`.
 
-### Deck 桌面一键运行
+### Install a one-click launcher on the Deck desktop
 
-Deck 进入桌面模式后，从 Mac 执行一次：
+With the Deck in Desktop Mode, run this once from the Mac:
 
 ```sh
 ./run-from-mac.sh steamdeck install-desktop
 ```
 
-Deck 桌面会出现“绝区零（Proton 11 修复启动）”图标。点击后会打开 Konsole：
+A “Zenless Zone Zero (Proton 11 Fix Launcher)” icon will appear on the Deck desktop. Clicking it opens Konsole:
 
-- 修复已生效时只检查状态，不退出 Steam，然后直接启动游戏。
-- 修复缺失、兼容层被重置或启动参数丢失时，才会备份配置并重新应用。
-- Steam 准备好后，脚本会自动向原有《绝区零》快捷方式发送启动请求。
-- 终端窗口会保留执行结果，看到“启动请求已发送”后可直接关闭。
+- When the repair is active, it only checks the state, leaves Steam running, and launches the game.
+- If the repair, compatibility mapping, or launch option was reset, it creates a backup and reapplies the repair.
+- Once Steam is ready, the script automatically sends a launch request for the existing Zenless Zone Zero shortcut.
+- The terminal remains open with the result. It can be closed after the launch-request message appears.
 
-也可以手动复制并执行：
+You can also copy and run the script manually:
 
 ```sh
 scp repair.sh steamdeck:~/zzz-proton11-repair.sh
 ssh -t steamdeck 'chmod +x ~/zzz-proton11-repair.sh && ~/zzz-proton11-repair.sh all'
 ```
 
-也可以在 Deck 桌面模式的终端中运行：
+Or run it in a terminal in Deck Desktop Mode:
 
 ```sh
 chmod +x zzz-proton11-repair.sh
 ./zzz-proton11-repair.sh all
 ```
 
-常用命令：
+Common commands:
 
 ```sh
-# 只检查当前状态
+# Show the current state only
 ./zzz-proton11-repair.sh status
 
-# 只安装修复版兼容工具
+# Install only the fixed compatibility tool
 ./zzz-proton11-repair.sh install
 
-# 重新应用映射和启动参数（Steam 更新后可用）
+# Reapply the mapping and launch options (useful after a Steam update)
 ./zzz-proton11-repair.sh apply
 
-# 已修复时只检查，缺失时自动安装并应用
+# Only install/apply if the repair is missing
 ./zzz-proton11-repair.sh ensure
 
-# 检查/修复后直接启动 Steam 里的游戏
+# Check/repair and launch the game through Steam
 ./zzz-proton11-repair.sh launch
 
-# 创建 Deck 桌面一键启动图标
+# Create the one-click launcher on the Deck desktop
 ./zzz-proton11-repair.sh install-desktop
 
-# 恢复最近一次 apply 前的 Steam 配置
+# Restore the Steam configuration from before the latest apply
 ./zzz-proton11-repair.sh rollback
 ```
 
-脚本的安全边界：
+Safety boundaries:
 
-- 下载地址固定为 dwproton 官方发行页，并校验内置 SHA-512。
-- 修改前先正常退出 Steam；如果 40 秒内无法退出，脚本直接停止，不强杀进程。
-- `apply` 和 `rollback` 会退出 Steam，因此也会关闭当时运行的 Steam 游戏。
-- 每次 `apply` 都备份 `config.vdf` 和对应的 `shortcuts.vdf`。
-- 配置使用临时文件和原子替换写入。
-- 如果应用过程中任一步失败，会自动恢复本轮备份。
-- `rollback` 只恢复最近一次备份。
-- 不删除游戏、Wine 前缀或任何 Proton，也不替换游戏 DLL。
+- The download URL is pinned to the official dwproton release, and the archive is checked against the built-in SHA-512 digest.
+- Steam is asked to exit normally before any change. If it does not exit within 40 seconds, the script stops without force-killing it.
+- `apply` and `rollback` exit Steam, so they also close any Steam game running at that time.
+- Every `apply` backs up `config.vdf` and the relevant `shortcuts.vdf`.
+- Configuration updates use temporary files and atomic replacement.
+- If any apply step fails, the current backup is restored automatically.
+- `rollback` restores only the most recent backup.
+- The tool does not delete games, Wine prefixes, or Proton installations, and it does not replace game DLLs.
 
-下载和备份默认位于：
+Downloads and backups are stored by default under:
 
 ```text
 ~/.local/share/zzz-proton11-repair/
 ```
 
-## 后续维护
+## Maintenance
 
-- 如果游戏更新后仍能运行，不需要重新处理 DLL。
-- 如果 Steam 把兼容层映射重置，重新执行 `apply`。
-- 如果未来官方 Proton 11 或更新版本合入同一 `crypt32` 修复，可以切回官方 Proton；切换前建议再次做 2–3 分钟启动验证。
-- 若要回退到原状态，优先执行 `rollback`；也可以在 Steam 的“属性 → 兼容性”中手动选择 Proton 9。
+- If the game still works after an update, there is no need to touch the DLL.
+- If Steam resets the compatibility mapping, run `apply` again.
+- If official Proton 11 or a later version incorporates the same `crypt32` fix, you can switch back to official Proton. Run another two-to-three-minute launch test before committing to the switch.
+- To return to the prior state, prefer `rollback`. You can also manually select Proton 9 under Steam's “Properties → Compatibility.”

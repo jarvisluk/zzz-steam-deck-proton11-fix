@@ -1,3 +1,5 @@
 .DS_Store
 dist/*
 !dist/.gitkeep
+!dist/zzz-steam-deck-oneclick.tar.gz
+!dist/zzz-steam-deck-oneclick.tar.gz.sha256
